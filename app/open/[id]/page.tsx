@@ -1,16 +1,16 @@
 import { cookies, headers } from 'next/headers'
-import { redirect } from 'next/navigation'
-import { COOKIE, isId, itemOf, publicIp, readKnown } from '../../lib/core.ts'
-import { appOf } from '../../lib/apps.ts'
-import { find } from '../../lib/store.ts'
-import { langOf, words } from '../../lib/words.ts'
-import { Jump } from '../jump.tsx'
-import { Help } from '../parts.tsx'
+import { notFound, redirect } from 'next/navigation'
+import { COOKIE, isId, itemOf, publicIp, readKnown } from '../../../lib/core.ts'
+import { appOf } from '../../../lib/apps.ts'
+import { find } from '../../../lib/store.ts'
+import { langOf, words } from '../../../lib/words.ts'
+import { Confirm } from '../../confirm.tsx'
+import { Help } from '../../parts.tsx'
 
-/** 一台 NAS 的专属链接：打开后浏览器就记住它 */
+/** 专属链接不能直接跳的时候：不在线，或者第一次从外网打开要确认 */
 export default async function One({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  if (!isId(id)) redirect('/')
+  if (!isId(id)) notFound()
   const h = await headers()
   const { id: app, noun, site } = appOf(h)
   const voice = { lang: langOf(h.get('accept-language')), noun, site }
@@ -25,5 +25,6 @@ export default async function One({ params }: { params: Promise<{ id: string }> 
   }
   if (!nas) return <Help title={w.offline} lines={w.offlineHelp} retry={w.retry} />
   const item = itemOf(nas, publicIp(h), known)
-  return item ? <Jump item={item} voice={voice} keep /> : <Help title={w.noOut} lines={w.noOutHelp} retry={w.retry} />
+  if (item && !item.confirm) redirect(item.url)
+  return item ? <Confirm item={item} voice={voice} /> : <Help title={w.noOut} lines={w.noOutHelp} retry={w.retry} />
 }

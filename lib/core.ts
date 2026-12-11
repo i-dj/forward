@@ -89,6 +89,7 @@ export function choose(known: Known[], mine: Nas[], near: Nas[], pub: string, al
 }
 
 export const COOKIE = 'nas'
+export const COOKIE_OPTIONS = { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: 400 * 86400, path: '/' } as const
 
 export function readKnown(v?: string): Known[] {
   try {
