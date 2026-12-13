@@ -84,7 +84,8 @@ export function choose(known: Known[], mine: Nas[], near: Nas[], pub: string, al
   const items = [...saved, ...others]
   if (all) return { items, auto: null }
   const home = saved.filter((x) => x.kind === 'lan')
-  const first = home.length ? home : saved.length ? saved : known.length ? [] : others
+  // 同一个网络里还有没记住的（比如新装的一台），就列出来让人选，不直接跳到记住的那台
+  const first = home.length ? [...home, ...others] : saved.length ? [...saved, ...others] : known.length ? [] : others
   return { items, auto: first.length === 1 ? first[0] : null }
 }
 

@@ -45,7 +45,9 @@ test('选哪台', () => {
   const pick = (...x: Parameters<typeof choose>) => choose(...x).auto?.name
   assert.equal(pick([], [], [a], '1.1.1.1'), 'a') // 只有一台
   assert.equal(pick([], [], [a, b], '1.1.1.1'), undefined)
-  assert.equal(pick([k('b')], [b], [a, b], '1.1.1.1'), 'b') // 记住的优先
+  assert.equal(pick([k('b')], [b], [b], '1.1.1.1'), 'b') // 记住的那台
+  assert.equal(pick([k('b')], [b], [a, b], '1.1.1.1'), undefined) // 同一网络里又多了一台没记住的：让人选
+  assert.equal(pick([k('a'), k('b')], [a, b], [a, b], '1.1.1.1'), undefined) // 两台都记住了，也在同一网络：让人选
   assert.equal(pick([k('b')], [b], [a], '9.9.9.9'), 'b') // 在外面
   assert.equal(pick([k('b')], [], [a], '1.1.1.1'), undefined) // 记住的不在线，不自动去别人的
   assert.equal(pick([k('b')], [b], [a, b], '1.1.1.1', true), undefined)
