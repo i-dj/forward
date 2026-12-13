@@ -42,6 +42,7 @@ ul { margin-top: 28px; padding: 0; list-style: none; text-align: left; }
 .list li + li { border-top: 1px solid var(--edge); }
 .list a { display: flex; align-items: center; gap: 16px; padding: 16px 20px; transition: background 0.15s; }
 .list a:hover { background: var(--hover); }
+.list .off { display: flex; align-items: center; gap: 16px; padding: 16px 20px; opacity: 0.45; cursor: default; }
 .list div { flex: 1; min-width: 0; }
 .list b { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .list small { display: block; margin-top: 2px; color: var(--sub); font-size: 13px; overflow-wrap: anywhere; }

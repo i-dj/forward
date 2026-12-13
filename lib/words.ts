@@ -13,6 +13,7 @@ const zh = (x: string, site: string) => ({
   noOut: '现在打不开',
   noOutHelp: [`回到 ${x} 所在的网络再打开`, '或者先配好外网访问'],
   others: '其他设备',
+  down: '离线',
   retry: '重试',
   error: '暂时打不开',
   errorHelp: ['请稍后再试'],
@@ -32,6 +33,7 @@ const en = (x: string, site: string): Words => ({
   noOut: 'Can’t open it from here',
   noOutHelp: [`Try again on the same network as your ${x}`, 'Or set up remote access first'],
   others: 'Other devices',
+  down: 'Offline',
   retry: 'Try again',
   error: 'Something went wrong',
   errorHelp: ['Please try again later'],
@@ -41,5 +43,9 @@ export type Lang = 'zh' | 'en'
 export const langOf = (accept: string | null): Lang => (/^\s*zh\b/i.test(accept ?? '') ? 'zh' : 'en')
 
 /** 页面的语言、程序和文字；app 可以传给浏览器端 */
-export type Voice = { lang: Lang; noun: { zh: string; en: string }; site: string }
+export type Voice = {
+  lang: Lang
+  noun: { zh: string; en: string }
+  site: string
+}
 export const words = ({ lang, noun, site }: Voice) => (lang === 'zh' ? zh : en)(noun[lang], site)

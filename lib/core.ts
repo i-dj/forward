@@ -1,18 +1,39 @@
 import { createHash } from 'node:crypto'
 
 /** 一台 NAS 上报的内容 */
-export type Nas = { id: string; name: string; lan: string; out: string; pub: string }
+export type Nas = {
+  id: string
+  name: string
+  lan: string
+  out: string
+  pub: string
+}
 /** 浏览器记住的一台：特征码，和确认过的外网域名 */
 export type Known = { id: string; host: string }
 /** 页面上的一台；id 只有浏览器已经知道时才给 */
-export type Item = { tag: string; name: string; url: string; host: string; kind: 'lan' | 'out'; confirm: boolean; id?: string }
+export type Item = {
+  tag: string
+  name: string
+  url: string
+  host: string
+  kind: 'lan' | 'out'
+  confirm: boolean
+  id?: string
+  off?: boolean
+}
 
 const sha = (s: string) => createHash('sha256').update(s).digest()
 
 /** 特征码由 NAS 的密钥算出来，别人知道特征码也不能冒充它上报。和 NAS 里的算法一样，不能改 */
-export const idOf = (secret: string) => sha('yesnas-id:' + secret).toString('hex').slice(0, 32)
+export const idOf = (secret: string) =>
+  sha('yesnas-id:' + secret)
+    .toString('hex')
+    .slice(0, 32)
 /** 短的编号可以给陌生人看，反推不出特征码 */
-export const tagOf = (id: string) => sha('yesnas-tag:' + id).toString('hex').slice(0, 8)
+export const tagOf = (id: string) =>
+  sha('yesnas-tag:' + id)
+    .toString('hex')
+    .slice(0, 8)
 
 export const isId = (s: unknown): s is string => typeof s === 'string' && /^[0-9a-f]{32}$/.test(s)
 export const isSecret = (s: unknown): s is string => typeof s === 'string' && /^[0-9a-f]{64}$/.test(s)
@@ -55,7 +76,12 @@ export function publicIp(h: Headers) {
   const x = a.split(':').filter(Boolean)
   const y = b.split(':').filter(Boolean)
   const all = ip.includes('::') ? [...x, ...Array(Math.max(0, 8 - x.length - y.length)).fill('0'), ...y] : x
-  return all.slice(0, 4).map((p) => parseInt(p, 16).toString(16)).join(':') + '::'
+  return (
+    all
+      .slice(0, 4)
+      .map((p) => parseInt(p, 16).toString(16))
+      .join(':') + '::'
+  )
 }
 
 /** 这台现在该怎么打开；打不开返回 null */
@@ -77,20 +103,44 @@ export function itemOf(n: Nas, pub: string, known?: Known): Item | null {
   }
 }
 
-/** 首页：记住的优先。auto 是不用选、直接打开的那台 */
-export function choose(known: Known[], mine: Nas[], near: Nas[], pub: string, all = false) {
+/** 记住过、现在不在线的：灰着列在最后，不能点 */
+export function offline(n: Nas): Item {
+  const host = n.lan || n.out ? new URL(n.lan || n.out).host : ''
+  return {
+    tag: tagOf(n.id),
+    name: n.name,
+    host,
+    url: '',
+    kind: n.lan ? 'lan' : 'out',
+    confirm: false,
+    off: true,
+  }
+}
+
+/** 首页：记住的优先。auto 是不用选、直接打开的那台；gone 是记住过、现在不在线的 */
+export function choose(known: Known[], mine: Nas[], near: Nas[], pub: string, all = false, gone: Nas[] = []) {
   const saved = known.flatMap((k) => mine.filter((n) => n.id === k.id).map((n) => itemOf(n, pub, k))).filter((x) => !!x)
-  const others = near.filter((n) => n.pub === pub && !known.some((k) => k.id === n.id)).map((n) => itemOf(n, pub)).filter((x) => !!x)
+  const others = near
+    .filter((n) => n.pub === pub && !known.some((k) => k.id === n.id))
+    .map((n) => itemOf(n, pub))
+    .filter((x) => !!x)
   const items = [...saved, ...others]
-  if (all) return { items, auto: null }
+  const shown = [...items, ...gone.map(offline)]
+  if (all) return { items: shown, auto: null }
   const home = saved.filter((x) => x.kind === 'lan')
   // 同一个网络里还有没记住的（比如新装的一台），就列出来让人选，不直接跳到记住的那台
   const first = home.length ? [...home, ...others] : saved.length ? [...saved, ...others] : known.length ? [] : others
-  return { items, auto: first.length === 1 ? first[0] : null }
+  return { items: shown, auto: first.length === 1 ? first[0] : null }
 }
 
 export const COOKIE = 'nas'
-export const COOKIE_OPTIONS = { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: 400 * 86400, path: '/' } as const
+export const COOKIE_OPTIONS = {
+  httpOnly: true,
+  sameSite: 'lax',
+  secure: process.env.NODE_ENV === 'production',
+  maxAge: 400 * 86400,
+  path: '/',
+} as const
 
 export function readKnown(v?: string): Known[] {
   try {

@@ -12,7 +12,19 @@ test('特征码和 NAS 算得一样', () => {
 
 test('只跳内网', () => {
   for (const s of ['http://192.168.1.5', 'http://10.0.0.1:8088', 'https://172.31.2.3:8443']) assert.equal(lanUrl(s + '/x?y'), s)
-  for (const s of ['http://8.8.8.8', 'http://evil.com', 'http://192.168.1.5.evil.com', 'http://192.168.1.5@evil.com', 'http://172.32.1.1', 'http://100.64.0.1', 'javascript:alert(1)', 'http://127.0.0.1', '', null]) assert.equal(lanUrl(s), '', String(s))
+  for (const s of [
+    'http://8.8.8.8',
+    'http://evil.com',
+    'http://192.168.1.5.evil.com',
+    'http://192.168.1.5@evil.com',
+    'http://172.32.1.1',
+    'http://100.64.0.1',
+    'javascript:alert(1)',
+    'http://127.0.0.1',
+    '',
+    null,
+  ])
+    assert.equal(lanUrl(s), '', String(s))
 })
 
 test('外网只能是 https 域名', () => {
@@ -51,6 +63,13 @@ test('选哪台', () => {
   assert.equal(pick([k('b')], [b], [a], '9.9.9.9'), 'b') // 在外面
   assert.equal(pick([k('b')], [], [a], '1.1.1.1'), undefined) // 记住的不在线，不自动去别人的
   assert.equal(pick([k('b')], [b], [a, b], '1.1.1.1', true), undefined)
+  // 记住过、不在线的：灰着列出来，不会自动跳过去
+  const r = choose([k('b')], [], [], '1.1.1.1', false, [b])
+  assert.equal(r.auto, null)
+  assert.deepEqual(
+    r.items.map((x) => [x.name, x.off]),
+    [['b', true]],
+  )
 })
 
 test('外网第一次要确认', () => {
@@ -65,5 +84,12 @@ test('记住', () => {
   assert.deepEqual(readKnown('x'), [])
   assert.deepEqual(readKnown('[{"id":1}]'), [])
   assert.deepEqual(remember([k('a', 'a.com')], k('a').id, ''), [k('a', 'a.com')])
-  assert.equal(remember('abcdef'.split('').map((c) => k(c)), '0'.repeat(32), '').length, 6)
+  assert.equal(
+    remember(
+      'abcdef'.split('').map((c) => k(c)),
+      '0'.repeat(32),
+      '',
+    ).length,
+    6,
+  )
 })

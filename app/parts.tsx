@@ -28,16 +28,29 @@ export function List({ items, w }: { items: Item[]; w: Words }) {
       <ul className="list">
         {items.map((x) => (
           <li key={x.tag}>
-            {/* 外网的先到自己的页面确认 */}
-            <a href={x.kind === 'out' ? `/${x.id}` : x.url}>
-              <div>
-                <b>{x.name}</b>
-                <small>
-                  {x.host} · {x.tag.slice(-4).toUpperCase()}
-                </small>
+            {x.off ? (
+              <div className="off">
+                <div>
+                  <b>{x.name}</b>
+                  <small>
+                    {x.host ? `${x.host} · ` : ''}
+                    {x.tag.slice(-4).toUpperCase()}
+                  </small>
+                </div>
+                <span>{w.down}</span>
               </div>
-              <span>{x.kind === 'lan' ? w.home : w.away}</span>
-            </a>
+            ) : (
+              /* 外网的先到自己的页面确认 */
+              <a href={x.kind === 'out' ? `/${x.id}` : x.url}>
+                <div>
+                  <b>{x.name}</b>
+                  <small>
+                    {x.host} · {x.tag.slice(-4).toUpperCase()}
+                  </small>
+                </div>
+                <span>{x.kind === 'lan' ? w.home : w.away}</span>
+              </a>
+            )}
           </li>
         ))}
       </ul>
